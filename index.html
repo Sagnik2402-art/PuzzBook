@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Tactics Book Generator</title>
+
+<!-- Dependencies -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f4f8;
+    color: #222;
+}
+
+header {
+    background: #222b45;
+    color: white;
+    padding: 20px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 22px;
+}
+
+header p {
+    margin: 7px 0 0;
+    color: #cbd2e4;
+    font-size: 13px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 18px;
+}
+
+.panel {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+h2 {
+    font-size: 17px;
+    margin: 0 0 14px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d8dce7;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    border-color: #667eea;
+}
+
+textarea {
+    min-height: 190px;
+    resize: vertical;
+    font-family: monospace;
+    line-height: 1.6;
+}
+
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 15px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px 4px 5px 0;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: #5369d8;
+    color: white;
+}
+
+.secondary {
+    background: #e9ecf7;
+    color: #303b66;
+}
+
+.danger {
+    background: #ffe8e8;
+    color: #b52e2e;
+}
+
+.success {
+    background: #16865c;
+    color: white;
+}
+
+.status {
+    font-size: 13px;
+    margin-top: 12px;
+    line-height: 1.5;
+    color: #555;
+    overflow-wrap: anywhere;
+}
+
+.status.error {
+    color: #c0392b;
+}
+
+.status.good {
+    color: #16865c;
+}
+
+.preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.preview-scroll {
+    overflow-x: auto;
+    padding: 5px;
+    background: #e9ebf1;
+    border-radius: 8px;
+}
+
+/* PDF PAGE */
+
+
+/* =================================
+   PROFESSIONAL CHESS BOOK DESIGN
+================================= */
+
+.pdf-page {
+    width: 794px;
+    height: 1123px;
+    padding: 42px 43px 32px;
+    background: #ffffff;
+    color: #20242c;
+    margin: 0 auto 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.page-header {
+    height: 82px;
+    flex-shrink: 0;
+    border-bottom: 2px solid #252d3b;
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.page-title {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: bold;
+    color: #202a39;
+    max-width: 570px;
+    overflow-wrap: anywhere;
+}
+
+.page-number {
+    font-size: 11px;
+    color: #747b86;
+    padding-top: 8px;
+    letter-spacing: 1px;
+    font-weight: bold;
+}
+
+
+.diagram-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 16px 22px;
+    min-height: 0;
+}
+
+.diagram-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 10px 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 5px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.diagram-heading {
+    width: 100%;
+    min-height: 25px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 7px;
+}
+
+.puzzle-number {
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: .7px;
+    color: #26364d;
+}
+
+.move-label {
+    display: inline-block;
+    flex-shrink: 0;
+    font-family: Arial, sans-serif;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: .5px;
+    color: white;
+    background: #34445d;
+    border-radius: 3px;
+    padding: 6px 7px;
+}
+
+.diagram-board {
+    width: 250px;
+    height: 250px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+.diagram-footer {
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 7px;
+    padding-top: 6px;
+    font-size: 9px;
+    color: #9299a4;
+}
+
+
+.page-footer {
+    height: 27px;
+    flex-shrink: 0;
+    border-top: 1px solid #dfe2e7;
+    margin-top: 13px;
+    padding-top: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    color: #818894;
+    display: flex;
+    justify-content: space-between;
+    letter-spacing: 0.5px;
+}
+
+
+.loading {
+    display: none;
+    margin-top: 12px;
+    height: 7px;
+    background: #e8eaf2;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.loading-bar {
+    width: 0%;
+    height: 100%;
+    background: #5369d8;
+    transition: width 0.2s;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>♟ Chess Tactics Book Generator</h1>
+    <p>Turn your FEN collection into a printable chess puzzle book.</p>
+</header>
+
+<div class="container">
+
+    <section class="panel">
+        <h2>1. Book Settings</h2>
+
+        <label for="bookTitle">Book title</label>
+        <input id="bookTitle" type="text" value="Chess Tactics Collection"
+               placeholder="Enter book title">
+    </section>
+
+    <section class="panel">
+        <h2>2. Add Positions</h2>
+
+        <label for="fenInput">FEN positions</label>
+        <textarea id="fenInput"
+            placeholder="Paste one FEN per line..."></textarea>
+
+        <div>
+            <button class="secondary" onclick="addSamples()">
+                + Add 6 Sample FENs
+            </button>
+
+            <button class="secondary" onclick="clearFens()">
+                Clear
+            </button>
+        </div>
+
+        <div class="status" id="inputStatus">
+            Add FEN positions to begin.
+        </div>
+    </section>
+
+
+
+<section class="panel">
+    <h2>3. Answer Key</h2>
+
+    <p style="font-size:13px;color:#777;">
+        Enter one answer per line. Each line corresponds
+        to the matching puzzle number.
+    </p>
+
+    <div id="answerNumbers"
+         style="font-family:monospace;font-size:13px;
+                color:#777;margin-bottom:6px;">
+        001
+    </div>
+
+    <textarea
+        id="answerInput"
+        placeholder="Enter answer for puzzle 001&#10;Enter answer for puzzle 002&#10;Enter answer for puzzle 003..."
+        style="min-height:150px;"
+    ></textarea>
+
+    <div class="status" id="answerStatus">
+        0 answers entered.
+    </div>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:15px;">
+        <input type="checkbox" id="includeAnswerKey"
+               checked style="width:auto;">
+        Include answer key in PDF
+    </label>
+</section>
+
+
+
+  
+    <section class="panel">
+        <h2>3. Generate Book</h2>
+
+        <button class="primary" id="previewButton" onclick="generatePreview()">
+            Generate Preview
+        </button>
+
+        <button class="success" id="pdfButton" onclick="exportPDF()">
+            Export PDF
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="loading-bar" id="loadingBar"></div>
+        </div>
+
+        <div class="status" id="mainStatus">
+            Ready.
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="preview-toolbar">
+            <h2 style="margin:0;">4. Book Preview</h2>
+            <span id="pageCount" style="font-size:12px;color:#666;">
+                No pages generated
+            </span>
+        </div>
+
+        <div class="preview-scroll">
+            <div id="previewArea">
+                <p style="text-align:center;color:#888;padding:30px;">
+                    Your generated pages will appear here.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</div>
+<script src="ak.js"></script>
+  <script src="cover.js"></script>
+<script>
+/* ==========================================
+   CONFIGURATION
+========================================== */
+
+const PIECE_CODES = [
+    "wK", "wQ", "wR", "wB", "wN", "wP",
+    "bK", "bQ", "bR", "bB", "bN", "bP"
+];
+
+const PIECE_SOURCE =
+    "https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@1.0.0/website/img/chesspieces/wikipedia/";
+
+const PIECE_DATA = {};
+
+let pieceImagesLoaded = false;
+let generatedPages = [];
+let boardInstances = [];
+
+
+/* ==========================================
+   SAMPLE FENS
+========================================== */
+
+const SAMPLE_FENS = [
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+
+    "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+
+    "r1bqk1nr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 2 3",
+
+    "r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2",
+
+    "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+
+    "rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2N2/PP3PPP/R1BQKB1R w KQ - 2 7"
+];
+
+function addSamples() {
+    const input = document.getElementById("fenInput");
+
+    const existing = input.value.trim();
+
+    input.value = existing
+        ? existing + "\n" + SAMPLE_FENS.join("\n")
+        : SAMPLE_FENS.join("\n");
+
+    updateInputStatus();
+}
+
+function clearFens() {
+    document.getElementById("fenInput").value = "";
+    updateInputStatus();
+    clearPreview();
+}
+
+
+/* ==========================================
+   FEN VALIDATION
+========================================== */
+
+function validateFEN(fen) {
+    const fields = fen.trim().split(/\s+/);
+
+    if (fields.length !== 6) {
+        return "A FEN must contain exactly 6 fields.";
+    }
+
+    const ranks = fields[0].split("/");
+
+    if (ranks.length !== 8) {
+        return "The board must contain 8 ranks.";
+    }
+
+    const validPieces = "prnbqkPRNBQK";
+
+    for (const rank of ranks) {
+        let count = 0;
+
+        for (const char of rank) {
+            if (/[1-8]/.test(char)) {
+                count += Number(char);
+            } else if (validPieces.includes(char)) {
+                count++;
+            } else {
+                return "Invalid character in board position.";
+            }
+        }
+
+        if (count !== 8) {
+            return "Each rank must contain exactly 8 squares.";
+        }
+    }
+
+    const activeColor = fields[1];
+
+    if (!["w", "b"].includes(activeColor)) {
+        return "Invalid active color.";
+    }
+
+    if (!/^(?:-|K?Q?k?q?)$/.test(fields[2])) {
+        return "Invalid castling rights.";
+    }
+
+    if (fields[3] !== "-" &&
+        !/^[a-h][36]$/.test(fields[3])) {
+        return "Invalid en passant square.";
+    }
+
+    if (!/^\d+$/.test(fields[4]) ||
+        !/^\d+$/.test(fields[5]) ||
+        Number(fields[4]) < 0 ||
+        Number(fields[5]) < 1) {
+        return "Invalid move counters.";
+    }
+
+    const whiteKings = (fields[0].match(/K/g) || []).length;
+    const blackKings = (fields[0].match(/k/g) || []).length;
+
+    if (whiteKings !== 1 || blackKings !== 1) {
+        return "Each position must contain exactly one king per side.";
+    }
+
+    return null;
+}
+
+function getFens() {
+    return document.getElementById("fenInput").value
+        .split(/\r?\n/)
+        .map(f => f.trim())
+        .filter(Boolean);
+}
+
+function updateInputStatus() {
+    const fens = getFens();
+    let valid = 0;
+    let invalid = 0;
+
+    fens.forEach(fen => {
+        if (validateFEN(fen)) {
+            invalid++;
+        } else {
+            valid++;
+        }
+    });
+
+    const status = document.getElementById("inputStatus");
+
+    status.textContent =
+        `${fens.length} positions | ${valid} valid | ${invalid} invalid`;
+
+    status.className = invalid ? "status error" : "status good";
+}
+
+document.getElementById("fenInput")
+    .addEventListener("input", updateInputStatus);
+
+
+/* ==========================================
+   PIECE IMAGE LOADING FIX
+========================================== */
+
+async function loadPieceImages() {
+    if (pieceImagesLoaded) return;
+
+    setStatus("Loading chess piece images...");
+
+    await Promise.all(
+        PIECE_CODES.map(async piece => {
+            const response = await fetch(
+                PIECE_SOURCE + piece + ".png"
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    "Could not download chess piece: " + piece
+                );
+            }
+
+            const blob = await response.blob();
+
+            const dataURL = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(
+                    new Error("Could not convert piece image: " + piece)
+                );
+
+                reader.readAsDataURL(blob);
+            });
+
+            PIECE_DATA[piece] = dataURL;
+        })
+    );
+
+    pieceImagesLoaded = true;
+}
+
+function pieceTheme(piece) {
+    if (!PIECE_DATA[piece]) {
+        throw new Error("Piece image not loaded: " + piece);
+    }
+
+    return PIECE_DATA[piece];
+}
+
+
+/* ==========================================
+   STATUS AND PROGRESS
+========================================== */
+
+function setStatus(message, isError = false) {
+    const element = document.getElementById("mainStatus");
+
+    element.textContent = message;
+    element.className = isError ? "status error" : "status";
+}
+
+function setProgress(value) {
+    document.getElementById("loadingBar").style.width =
+        Math.max(0, Math.min(100, value)) + "%";
+}
+
+function showLoading(show) {
+    document.getElementById("loading").style.display =
+        show ? "block" : "none";
+}
+
+function setButtonsDisabled(disabled) {
+    document.getElementById("previewButton").disabled = disabled;
+    document.getElementById("pdfButton").disabled = disabled;
+}
+
+
+/* ==========================================
+   BOARD MANAGEMENT
+========================================== */
+
+function destroyBoards() {
+    boardInstances.forEach(board => {
+        try {
+            board.destroy();
+        } catch (e) {
+            // Ignore already-destroyed boards.
+        }
+    });
+
+    boardInstances = [];
+}
+
+function createBoard(element, fen) {
+    const board = Chessboard(element, {
+        position: fen,
+        draggable: false,
+        showNotation: true,
+        pieceTheme: pieceTheme
+    });
+
+    boardInstances.push(board);
+
+    return board;
+}
+
+
+/* ==========================================
+   PAGE GENERATION
+========================================== */
+
+
+
+function createPage(fens, pageIndex, totalPages, title) {
+
+    const page = document.createElement("div");
+    page.className = "pdf-page";
+
+    // HEADER
+    const header = document.createElement("div");
+    header.className = "page-header";
+
+    const heading = document.createElement("div");
+    heading.className = "page-title";
+    heading.textContent = title || "Chess Tactics Collection";
+
+    const pageNumber = document.createElement("div");
+    pageNumber.className = "page-number";
+    pageNumber.textContent =
+        `PAGE ${pageIndex + 1} / ${totalPages}`;
+
+    header.append(heading, pageNumber);
+    page.appendChild(header);
+
+    // GRID
+    const grid = document.createElement("div");
+    grid.className = "diagram-grid";
+
+    fens.forEach((fen, index) => {
+
+        const number = pageIndex * 6 + index + 1;
+        const fields = fen.trim().split(/\s+/);
+
+        // Determine side to move independently for each FEN
+        const sideToMove = fields[1] === "w"
+            ? "WHITE TO MOVE"
+            : "BLACK TO MOVE";
+
+        const cell = document.createElement("div");
+        cell.className = "diagram-cell";
+
+        // PUZZLE NUMBER
+        const puzzleHeading = document.createElement("div");
+        puzzleHeading.className = "diagram-heading";
+
+        const puzzleNumber = document.createElement("span");
+        puzzleNumber.className = "puzzle-number";
+        puzzleNumber.textContent =
+            `PUZZLE ${String(number).padStart(3, "0")}`;
+
+        // SIDE TO MOVE LABEL
+        const moveLabel = document.createElement("span");
+        moveLabel.className = "move-label";
+        moveLabel.textContent = sideToMove;
+
+        puzzleHeading.append(
+            puzzleNumber,
+            moveLabel
+        );
+
+        // CHESSBOARD
+        const boardElement = document.createElement("div");
+        boardElement.className = "diagram-board";
+
+        // FOOTER
+        const footer = document.createElement("div");
+        footer.className = "diagram-footer";
+
+        const footerLeft = document.createElement("span");
+        footerLeft.textContent = "TACTICAL POSITION";
+
+        const footerRight = document.createElement("span");
+        footerRight.textContent = `NO. ${number}`;
+
+        footer.append(footerLeft, footerRight);
+
+        // Assemble this puzzle completely
+        cell.append(
+            puzzleHeading,
+            boardElement,
+            footer
+        );
+
+        grid.appendChild(cell);
+
+        // Render its chessboard
+        createBoard(boardElement, fen);
+
+    });
+
+    page.appendChild(grid);
+
+    // PAGE FOOTER
+    const footer = document.createElement("div");
+    footer.className = "page-footer";
+
+    const left = document.createElement("span");
+    left.textContent = "CHESS TACTICS COLLECTION";
+
+    const right = document.createElement("span");
+    right.textContent = `PAGE ${pageIndex + 1}`;
+
+    footer.append(left, right);
+    page.appendChild(footer);
+
+    return page;
+}
+
+
+/* ==========================================
+   PREVIEW GENERATION
+========================================== */
+
+async function generatePreview() {
+    if (!window.Chessboard) {
+        setStatus(
+            "Chessboard.js did not load. Check your internet connection.",
+            true
+        );
+        return;
+    }
+
+    const fens = getFens();
+
+    if (fens.length === 0) {
+        setStatus("Please add at least one FEN position.", true);
+        return;
+    }
+
+    const invalid = fens
+        .map((fen, index) => ({
+            index: index + 1,
+            error: validateFEN(fen)
+        }))
+        .filter(item => item.error);
+
+    if (invalid.length) {
+        setStatus(
+            `Invalid FEN at line ${invalid[0].index}: ${invalid[0].error}`,
+            true
+        );
+        return;
+    }
+
+    setButtonsDisabled(true);
+    showLoading(true);
+    setProgress(5);
+
+    try {
+        await loadPieceImages();
+
+        clearPreview();
+
+        const title =
+            document.getElementById("bookTitle").value.trim() ||
+            "Chess Tactics Collection";
+
+        const totalPages = Math.ceil(fens.length / 6);
+        const previewArea = document.getElementById("previewArea");
+
+        generatedPages = [];
+
+        for (let i = 0; i < totalPages; i++) {
+            const pageFens = fens.slice(i * 6, i * 6 + 6);
+
+            const page = createPage(
+                pageFens,
+                i,
+                totalPages,
+                title
+            );
+
+            previewArea.appendChild(page);
+            generatedPages.push(page);
+
+            setProgress(10 + ((i + 1) / totalPages) * 80);
+        }
+
+        document.getElementById("pageCount").textContent =
+            `${totalPages} page${totalPages === 1 ? "" : "s"} | ${fens.length} positions`;
+
+        setProgress(100);
+        setStatus(
+            `Preview generated successfully. ${fens.length} positions across ${totalPages} pages.`
+        );
+
+    } catch (error) {
+        console.error(error);
+
+        setStatus(
+            "Preview generation failed: " + error.message,
+            true
+        );
+
+    } finally {
+        setButtonsDisabled(false);
+        showLoading(false);
+    }
+}
+
+function clearPreview() {
+    destroyBoards();
+
+    document.getElementById("previewArea").innerHTML = `
+        <p style="text-align:center;color:#888;padding:30px;">
+            Your generated pages will appear here.
+        </p>
+    `;
+
+    generatedPages = [];
+
+    document.getElementById("pageCount").textContent =
+        "No pages generated";
+}
+
+
+/* ==========================================
+   PDF EXPORT
+========================================== */
+
+
+
+async function exportPDF() {
+
+    if (!window.html2canvas || !window.jspdf) {
+        setStatus(
+            "PDF libraries did not load. Check your internet connection.",
+            true
+        );
+        return;
+    }
+
+    const fens = getFens();
+
+    if (fens.length === 0) {
+        setStatus("Please add FEN positions first.", true);
+        return;
+    }
+
+    // VALIDATE ALL FENS
+
+    const invalid = fens
+        .map((fen, index) => ({
+            index: index + 1,
+            error: validateFEN(fen)
+        }))
+        .filter(item => item.error);
+
+    if (invalid.length) {
+        setStatus(
+            `Invalid FEN at line ${invalid[0].index}: ${invalid[0].error}`,
+            true
+        );
+        return;
+    }
+
+    setButtonsDisabled(true);
+    showLoading(true);
+    setProgress(2);
+
+    try {
+
+        // 1. LOAD CHESS PIECE IMAGES
+
+        await loadPieceImages();
+
+        // 2. CLEAR PREVIOUS PREVIEW
+
+        clearPreview();
+
+        const title =
+            document.getElementById("bookTitle").value.trim() ||
+            "Chess Tactics Collection";
+
+        const previewArea =
+            document.getElementById("previewArea");
+
+        // Reset generated pages
+        generatedPages.length = 0;
+
+        // 3. GENERATE COVER PAGE
+
+        let coverIncluded = false;
+
+        if (typeof window.createCoverPage !== "function") {
+            throw new Error(
+                "Cover system not loaded. Check that cover.js is included."
+            );
+        }
+
+        const coverPage = await window.createCoverPage(title);
+
+        if (coverPage) {
+            previewArea.appendChild(coverPage);
+            generatedPages.push(coverPage);
+            coverIncluded = true;
+        }
+
+        // 4. GENERATE PUZZLE PAGES
+
+        const puzzlePageCount = Math.ceil(fens.length / 6);
+
+        for (let i = 0; i < puzzlePageCount; i++) {
+
+            const pageFens = fens.slice(
+                i * 6,
+                i * 6 + 6
+            );
+
+            const page = createPage(
+                pageFens,
+                i,
+                puzzlePageCount,
+                title
+            );
+
+            previewArea.appendChild(page);
+            generatedPages.push(page);
+        }
+
+        // 5. GENERATE ANSWER KEY PAGES
+
+        let answerPageCount = 0;
+
+        const includeAnswers =
+            document.getElementById("includeAnswerKey")?.checked;
+
+        if (includeAnswers) {
+
+            const answerInput =
+                document.getElementById("answerInput");
+
+            if (answerInput) {
+
+                // Preserve blank lines to maintain puzzle numbering.
+                const answers = answerInput.value.split(/\r?\n/);
+
+                const answerPages = createAnswerPages(
+                    answers.slice(0, fens.length),
+                    title
+                );
+
+                answerPages.forEach(page => {
+                    previewArea.appendChild(page);
+                    generatedPages.push(page);
+                });
+
+                answerPageCount = answerPages.length;
+            }
+        }
+
+        // 6. CALCULATE TOTAL PAGES
+
+        const totalPages = generatedPages.length;
+
+        if (totalPages === 0) {
+            throw new Error("No PDF pages were generated.");
+        }
+
+        const pageCountElement =
+            document.getElementById("pageCount");
+
+        if (pageCountElement) {
+            pageCountElement.textContent =
+                `${coverIncluded ? "1 cover + " : ""}` +
+                `${puzzlePageCount} puzzle pages + ` +
+                `${answerPageCount} answer pages | ` +
+                `${totalPages} total pages`;
+        }
+
+        // 7. WAIT FOR PAGE RENDERING
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        // 8. WAIT FOR ALL IMAGES
+
+        const images = Array.from(
+            previewArea.querySelectorAll("img")
+        );
+
+        await Promise.all(
+            images.map(img => {
+
+                if (img.complete && img.naturalWidth > 0) {
+                    return Promise.resolve();
+                }
+
+                if (img.complete && img.naturalWidth === 0) {
+                    return Promise.reject(
+                        new Error("An image failed to load.")
+                    );
+                }
+
+                return new Promise((resolve, reject) => {
+
+                    const timeout = setTimeout(() => {
+                        reject(
+                            new Error("Image loading timed out.")
+                        );
+                    }, 15000);
+
+                    img.onload = () => {
+                        clearTimeout(timeout);
+                        resolve();
+                    };
+
+                    img.onerror = () => {
+                        clearTimeout(timeout);
+                        reject(
+                            new Error("An image failed to render.")
+                        );
+                    };
+                });
+            })
+        );
+
+        // 9. RESIZE CHESSBOARDS
+
+        boardInstances.forEach(board => {
+            board.resize();
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 400));
+
+        // 10. INITIALIZE PDF
+
+        const { jsPDF } = window.jspdf;
+
+        const pdf = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+            compress: true
+        });
+
+        // 11. RENDER EVERY PAGE
+
+        for (let i = 0; i < totalPages; i++) {
+
+            const page = generatedPages[i];
+
+            setStatus(
+                `Rendering PDF page ${i + 1} of ${totalPages}...`
+            );
+
+            const canvas = await html2canvas(page, {
+
+                scale: 2,
+                backgroundColor: "#ffffff",
+                useCORS: true,
+                allowTaint: false,
+                imageTimeout: 15000,
+                logging: false,
+
+                width: 794,
+                height: 1123,
+                windowWidth: 900,
+                scrollX: 0,
+                scrollY: 0
+
+            });
+
+            const imageData = canvas.toDataURL(
+                "image/jpeg",
+                0.95
+            );
+
+            if (i > 0) {
+                pdf.addPage("a4", "portrait");
+            }
+
+            pdf.addImage(
+                imageData,
+                "JPEG",
+                0,
+                0,
+                210,
+                297,
+                undefined,
+                "FAST"
+            );
+
+            setProgress(
+                ((i + 1) / totalPages) * 100
+            );
+        }
+
+        // 12. SAVE PDF
+
+        const safeTitle = title
+            .replace(/[^\w\- ]/g, "")
+            .trim()
+            .replace(/\s+/g, "_") || "Chess_Tactics";
+
+        pdf.save(safeTitle + ".pdf");
+
+        // 13. SUCCESS MESSAGE
+
+        setStatus(
+            `PDF exported successfully! ` +
+            `${coverIncluded ? "1 cover, " : ""}` +
+            `${fens.length} puzzles, ` +
+            `${answerPageCount} answer pages, ` +
+            `${totalPages} total pages.`
+        );
+
+        setProgress(100);
+
+    } catch (error) {
+
+        console.error("PDF Export Error:", error);
+
+        setStatus(
+            "PDF generation failed: " + error.message,
+            true
+        );
+
+    } finally {
+
+        setButtonsDisabled(false);
+        showLoading(false);
+
+    }
+}
+
+
+
+
+/* ==========================================
+   INITIALIZATION
+========================================== */
+
+updateInputStatus();
+
+</script>
+
+</body>
+</html>
